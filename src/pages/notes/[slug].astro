@@ -1,0 +1,13 @@
+---
+import Base from '../../layouts/Base.astro';
+import { manifest, page, titleOf } from '../../lib/generated.mjs';
+
+export function getStaticPaths() {
+  return manifest().notes.map((slug) => ({ params: { slug } }));
+}
+const { slug } = Astro.params;
+const note = page(`notes/${slug}.md`);
+---
+<Base title={titleOf(note, slug)}>
+  <note.Content />
+</Base>

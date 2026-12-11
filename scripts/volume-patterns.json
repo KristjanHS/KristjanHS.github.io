@@ -1,0 +1,10 @@
+{
+  "patterns": [
+    { "id": "commits", "kind": "volume", "re": "\\b\\d[\\d,.]*\\s+commits?\\b" },
+    { "id": "durations", "kind": "volume", "re": "\\b\\d[\\d,.]*\\s+(weeks?|days?|hours?)\\b" },
+    { "id": "sessions", "kind": "volume", "re": "\\b\\d[\\d,.]*\\s+sessions?\\b" },
+    { "id": "lines", "kind": "volume", "re": "\\b\\d[\\d,.]*\\s+lines of (code|Python)\\b" },
+    { "id": "email", "kind": "email", "re": "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}" }
+  ],
+  "allow": []
+}

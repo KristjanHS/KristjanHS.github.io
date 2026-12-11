@@ -1,0 +1,31 @@
+---
+import Base from '../../layouts/Base.astro';
+import { projects } from '../../lib/generated.mjs';
+
+const all = projects();
+const groups = [
+  { heading: 'Pinned', items: all.filter((p) => p.pinned) },
+  { heading: 'More repositories', items: all.filter((p) => !p.pinned) },
+].filter((g) => g.items.length);
+---
+<Base title="Projects">
+  <h1>Projects</h1>
+  {groups.map((g) => (
+    <section>
+      <h2>{g.heading}</h2>
+      <ul class="projects">
+        {g.items.map((p) => (
+          <li>
+            <h3><a href={p.url}>{p.name}</a></h3>
+            {p.description && <p>{p.description}</p>}
+            <p class="meta">
+              {p.language && <span>{p.language}</span>}
+              {p.topics.length > 0 && <span> · {p.topics.join(', ')}</span>}
+              {p.homepage && <span> · <a href={p.homepage}>Website</a></span>}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</Base>

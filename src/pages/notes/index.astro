@@ -1,0 +1,12 @@
+---
+import Base from '../../layouts/Base.astro';
+import { manifest, page, titleOf } from '../../lib/generated.mjs';
+
+const notes = manifest().notes.map((slug) => ({ slug, title: titleOf(page(`notes/${slug}.md`), slug) }));
+---
+<Base title="Notes">
+  <h1>Notes</h1>
+  <ul>
+    {notes.map((n) => <li><a href={`/notes/${n.slug}/`}>{n.title}</a></li>)}
+  </ul>
+</Base>

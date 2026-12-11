@@ -1,0 +1,25 @@
+{
+  "name": "kristjanhs-github-io",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Personal GitHub Pages site, generated entirely from GitHub sources.",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "fetch": "node scripts/fetch-content.mjs",
+    "build": "npm run fetch && astro build",
+    "check": "node scripts/check-site.mjs dist",
+    "test": "vitest run",
+    "dev": "astro dev",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/markdown-satteri": "~0.4.10",
+    "astro": "~7.4.14"
+  },
+  "devDependencies": {
+    "vitest": "^5.0.0"
+  }
+}

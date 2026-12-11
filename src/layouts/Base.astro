@@ -1,0 +1,87 @@
+---
+import { manifest } from '../lib/generated.mjs';
+
+interface Props {
+  title: string;
+}
+const { title } = Astro.props;
+const { owner } = manifest();
+---
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title === owner ? owner : `${title} · ${owner}`}</title>
+  </head>
+  <body>
+    <header class="site">
+      <nav>
+        <a href="/">{owner}</a>
+        <a href="/projects/">Projects</a>
+        <a href="/notes/">Notes</a>
+      </nav>
+    </header>
+    <main>
+      <slot />
+    </main>
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    --font-body: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+    --fg: #16181d;
+    --fg-dim: #5b6070;
+    --bg: #fdfdfc;
+    --bg-sunk: #f2f2ef;
+    --rule: #e0e0da;
+    --accent: #9a4b1f;
+    --measure: 72ch;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fg: #e6e6e1;
+      --fg-dim: #9a9ba6;
+      --bg: #14161a;
+      --bg-sunk: #1c1f25;
+      --rule: #2c3038;
+      --accent: #e8956a;
+    }
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 0 1rem 4rem;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-body);
+    line-height: 1.6;
+  }
+
+  main, .site { max-width: var(--measure); margin: 0 auto; }
+  .site { padding: 1rem 0; border-bottom: 1px solid var(--rule); font-family: var(--font-mono); font-size: 0.875rem; }
+  .site nav { display: flex; gap: 1.5rem; }
+  .site a { color: var(--fg-dim); text-decoration: none; }
+  .site a:hover { color: var(--accent); }
+
+  a { color: var(--accent); }
+  h1 { font-size: 1.95rem; line-height: 1.2; margin: 3rem 0 1rem; }
+  h2 { font-size: 1.35rem; margin: 2rem 0 0.5rem; }
+  h3 { font-size: 1.1rem; margin: 1.5rem 0 0.25rem; }
+  img { max-width: 100%; height: auto; }
+
+  code, pre { font-family: var(--font-mono); font-size: 0.875rem; }
+  pre { background: var(--bg-sunk); padding: 1rem; overflow-x: auto; border-radius: 3px; }
+  blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 2px solid var(--rule); color: var(--fg-dim); }
+  table { border-collapse: collapse; display: block; overflow-x: auto; }
+  th, td { border: 1px solid var(--rule); padding: 0.35rem 0.6rem; vertical-align: top; text-align: left; }
+
+  .projects { list-style: none; padding: 0; }
+  .projects li { padding: 1rem 0; border-bottom: 1px solid var(--rule); }
+  .projects p { margin: 0.25rem 0; }
+  .meta { color: var(--fg-dim); font-size: 0.875rem; }
+</style>
