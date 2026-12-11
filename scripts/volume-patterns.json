@@ -1,9 +1,10 @@
 {
   "patterns": [
-    { "id": "commits", "kind": "volume", "re": "\\b\\d[\\d,.]*\\s+commits?\\b" },
-    { "id": "durations", "kind": "volume", "re": "\\b\\d[\\d,.]*\\s+(weeks?|days?|hours?)\\b" },
-    { "id": "sessions", "kind": "volume", "re": "\\b\\d[\\d,.]*\\s+sessions?\\b" },
-    { "id": "lines", "kind": "volume", "re": "\\b\\d[\\d,.]*\\s+lines of (code|Python)\\b" },
+    { "id": "commits", "kind": "volume", "re": "\\b\\d[\\d,.]*[kmb]?\\+?\\s*commits?\\b" },
+    { "id": "durations", "kind": "volume", "re": "\\b\\d[\\d,.]*\\s+(weeks?|days?|hours?|months?|years?)\\b" },
+    { "id": "per-day", "kind": "volume", "re": "\\b\\d[\\d,.]*(\\s*(h|hrs?|hours?)\\s*(/|a|per)\\s*day|[-\\s]hours?\\s+days?)\\b" },
+    { "id": "sessions", "kind": "volume", "re": "\\b\\d[\\d,.]*[kmb]?\\+?\\s*sessions?\\b" },
+    { "id": "lines", "kind": "volume", "re": "\\b\\d[\\d,.]*[kmb]?\\+?\\s*(lines of (code|Python)|s?loc)\\b" },
     { "id": "email", "kind": "email", "re": "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}" }
   ],
   "allow": []

@@ -1,7 +1,10 @@
 #!/usr/bin/env node
-// Writes src/generated/ from GitHub (or local checkouts via PROFILE_README_PATH / CLAUDECONF_PATH / REPOS_JSON_PATH).
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
+// Writes src/generated/ from GitHub (or local checkouts via PROFILE_README_PATH / CLAUDECONF_PATH@CLAUDECONF_REF / REPOS_JSON_PATH).
+import { execFile } from 'node:child_process';
+import { lstat, mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { basename, dirname, join, resolve, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { promisify } from 'node:util';
 import { docLinks, noteSlug, stripEmails } from '../src/lib/notes.mjs';
 import { projectModel } from '../src/lib/projects.mjs';
 
@@ -18,9 +21,26 @@ async function http(url, init = {}) {
   return res;
 }
 
+/** Read `rel` under `root`; refuses a symlinked file or one that resolves outside root. */
+export async function readLocal(root, rel) {
+  const file = resolve(root, rel);
+  const [realRoot, real, st] = await Promise.all([realpath(root), realpath(file), lstat(file)]);
+  if (st.isSymbolicLink() || !real.startsWith(realRoot + sep)) throw new Error(`${file}: symlink or outside ${root}, refused`);
+  return readFile(real, 'utf8');
+}
+
+/** Committed note text at `ref` of a local git checkout, so unpushed or uncommitted edits never render. */
+export const gitReader = (root, ref) => (path) =>
+  promisify(execFile)('git', ['-C', root, 'show', '--end-of-options', `${ref}:${path}`]).then(
+    (r) => r.stdout,
+    (err) => {
+      throw new Error(`${path} not readable at ${ref} in ${root}: ${err.stderr?.trim() || err.message}`);
+    },
+  );
+
 const reader = (localRoot, repo) =>
   localRoot
-    ? (path) => readFile(join(localRoot, path), 'utf8')
+    ? gitReader(localRoot, env.CLAUDECONF_REF || 'origin/main')
     : (path) => http(`https://raw.githubusercontent.com/${repo}/main/${path}`).then((r) => r.text());
 
 async function fetchRepos() {
@@ -37,17 +57,22 @@ async function fetchRepos() {
     repos.push(...batch);
     if (batch.length < 100) break;
   }
-  if (!env.GITHUB_TOKEN) return { repos, pinned: [] };
+  const skip = (why) => (console.warn(`fetch: pinned order skipped (${why})`), { repos, pinned: [] });
+  if (!env.GITHUB_TOKEN) return skip('no GITHUB_TOKEN');
   const query = `{ user(login: "${OWNER}") { pinnedItems(first: 6, types: REPOSITORY) { nodes { ... on Repository { name } } } } }`;
-  const res = await http('https://api.github.com/graphql', { method: 'POST', headers, body: JSON.stringify({ query }) });
-  const body = await res.json();
-  if (body.errors) throw new Error(`GraphQL pinned items: ${JSON.stringify(body.errors)}`);
-  return { repos, pinned: body.data.user.pinnedItems.nodes.map((n) => n.name) };
+  try {
+    const res = await http('https://api.github.com/graphql', { method: 'POST', headers, body: JSON.stringify({ query }) });
+    const body = await res.json();
+    if (body.errors) throw new Error(JSON.stringify(body.errors));
+    return { repos, pinned: body.data.user.pinnedItems.nodes.map((n) => n.name) };
+  } catch (err) {
+    return skip(`GraphQL: ${err.message}`.replace(/\s+/g, ' '));
+  }
 }
 
 async function main() {
   const readProfile = env.PROFILE_README_PATH
-    ? () => readFile(env.PROFILE_README_PATH, 'utf8')
+    ? () => readLocal(dirname(env.PROFILE_README_PATH), basename(env.PROFILE_README_PATH))
     : () => reader(null, PROFILE_REPO)('README.md');
   const readNote = reader(env.CLAUDECONF_PATH, NOTES_REPO);
 
@@ -78,7 +103,8 @@ async function main() {
   console.log(`fetch: profile, ${slugs.length} notes, ${JSON.parse(out['projects.json']).length} projects (${pinned.length} pinned)`);
 }
 
-main().catch((err) => {
-  console.error(`fetch-content: ${err.message}`);
-  process.exit(1);
-});
+if (import.meta.url === pathToFileURL(process.argv[1]).href)
+  main().catch((err) => {
+    console.error(`fetch-content: ${err.message}`);
+    process.exit(1);
+  });

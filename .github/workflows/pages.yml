@@ -26,9 +26,11 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run build
+      - run: npm run fetch
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: npx astro build
+        env:
           ASTRO_TELEMETRY_DISABLED: '1'
       - run: npm run check -- --external
       - run: npm test

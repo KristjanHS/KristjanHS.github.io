@@ -13,7 +13,7 @@ export function projectModel(repos, pinned = [], owner = '') {
       topics: [...(r.topics ?? [])],
       language: r.language ?? '',
       homepage: /^https?:\/\//.test(r.homepage ?? '') ? r.homepage : '',
-      url: r.html_url,
+      url: /^https?:\/\//.test(r.html_url ?? '') ? r.html_url : '',
       pinned: pinned.includes(r.name),
     }))
     .sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }));

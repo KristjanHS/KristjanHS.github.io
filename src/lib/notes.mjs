@@ -6,7 +6,7 @@ const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
 
 const stripCode = (md) => md.replace(/^\s*(```|~~~)[\s\S]*?^\s*\1.*$/gm, '').replace(/`[^`\n]*`/g, '');
 
-/** Relative `.md` link targets of a README, in order: plans and dot-dirs excluded. */
+/** Relative `.md` link targets of a README, in order: plans, dot-dirs and `%`/`\` links excluded. */
 export function docLinks(md) {
   const text = stripCode(md);
   const urls = [
@@ -15,9 +15,9 @@ export function docLinks(md) {
   ];
   const out = [];
   for (const url of urls) {
-    if (SCHEME.test(url) || url.startsWith('#') || url.startsWith('/')) continue;
+    if (SCHEME.test(url) || url.startsWith('#') || url.startsWith('/') || /[%\\]/.test(url)) continue;
     const path = posix.normalize(url.split('#')[0]);
-    if (!path.endsWith('.md') || path.startsWith('..') || path.startsWith('docs/plans/')) continue;
+    if (!path.endsWith('.md') || path.startsWith('..') || path.toLowerCase().startsWith('docs/plans/')) continue;
     if (path.split('/').some((seg) => seg.startsWith('.'))) continue;
     if (!out.includes(path)) out.push(path);
   }
@@ -63,7 +63,7 @@ export function stripEmails(md) {
   const emptied = new Set();
   for (const line of lines) {
     if (FENCE.test(line)) fenced = !fenced;
-    const bare = line.trim().replace(/^<(?:mailto:)?(.*)>$/, '$1');
+    const bare = line.trim().replace(/^<(.*)>$/, '$1').replace(/^mailto:/i, '');
     if (!fenced && EMAIL.test(bare) && bare.replace(EMAIL, '') === '') {
       if (section !== -1) emptied.add(section);
       continue;

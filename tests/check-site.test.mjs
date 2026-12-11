@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -46,18 +46,77 @@ describe('check-site links', () => {
     ]);
   });
 
+  it('counts name= anchors on <a> only, not <meta name>', async () => {
+    const dir = fixture({ 'index.html': page('<meta name="viewport" content="x"><a name="old">o</a> <a href="#old">a</a> <a href="#viewport">b</a>') });
+    expect((await checkSite(dir)).findings).toEqual(['index.html: missing-anchor: #viewport']);
+  });
+
+  it('checks srcset and unquoted href/src values', async () => {
+    const dir = fixture({ 'index.html': page('<img srcset="/a.png 1x, /b.png 2x"> <a href=/gone/>u</a> <img src=/c.png>') });
+    expect((await checkSite(dir)).findings).toEqual([
+      'index.html: dead-link: /a.png',
+      'index.html: dead-link: /b.png',
+      'index.html: dead-link: /gone/',
+      'index.html: dead-link: /c.png',
+    ]);
+  });
+
+  it('reports a malformed percent-escape as bad-url', async () => {
+    const dir = fixture({ 'index.html': page('<a href="/a%zz/">x</a> <a href="#%E0%A4%A">y</a>') });
+    expect((await checkSite(dir)).findings).toEqual(['index.html: bad-url: /a%zz/', 'index.html: bad-url: #%E0%A4%A']);
+  });
+
   it('treats 403/429/999 as unverifiable and 404 as dead with --external', async () => {
-    const codes = { 'https://a.test/': 403, 'https://b.test/': 999, 'https://c.test/': 404, 'https://d.test/': 200 };
+    const codes = { 'https://a.test/': 403, 'https://b.test/': 999, 'https://e.test/': 429, 'https://c.test/': 404, 'https://d.test/': 200 };
     const html = page(Object.keys(codes).map((u) => `<a href="${u}">x</a>`).join(' '));
     const fetchImpl = async (url) => ({ status: codes[url] });
     const { findings, stats } = await checkSite(fixture({ 'index.html': html }), { external: true, fetchImpl });
     expect(findings).toEqual(['index.html: dead-external: https://c.test/ (404)']);
-    expect(stats.unverifiable).toBe(2);
+    expect(stats.unverifiable).toBe(3);
+  });
+
+  it('counts an external timeout as dead', async () => {
+    const fetchImpl = async () => {
+      throw Object.assign(new Error('slow'), { name: 'TimeoutError' });
+    };
+    const dir = fixture({ 'index.html': page('<a href="https://slow.test/">x</a>') });
+    expect((await checkSite(dir, { external: true, fetchImpl })).findings).toEqual(['index.html: dead-external: https://slow.test/ (timeout)']);
+  });
+
+  it('retries a 405 HEAD with GET', async () => {
+    const methods = [];
+    const fetchImpl = async (url, { method }) => (methods.push(method), { status: method === 'HEAD' ? 405 : 200 });
+    const dir = fixture({ 'index.html': page('<a href="https://nohead.test/">x</a>') });
+    expect((await checkSite(dir, { external: true, fetchImpl })).findings).toEqual([]);
+    expect(methods).toEqual(['HEAD', 'GET']);
   });
 });
 
-// Fixture phrases are joined at runtime so this file itself passes the private-terms gate.
-const qty = (n, unit) => [n, unit].join(' ');
+describe('check-site live badges and active content', () => {
+  it('flags a live-count shields badge, not a static one', async () => {
+    const dir = fixture({ 'index.html': page('<img src="https://img.shields.io/github/stars/o/r"> <img src="https://img.shields.io/badge/license-MIT-blue">') });
+    expect((await checkSite(dir)).findings).toEqual(['index.html: live-badge: https://img.shields.io/github/stars/o/r']);
+  });
+
+  it.each([
+    ['script element', '<script>1</script>'],
+    ['event handler', '<p onmouseover="x()">p</p>'],
+    ['javascript: href', '<a href="java&#x09;script:x()">j</a>'],
+    ['data:text/html src', "<iframe src='data:text/html,x'></iframe>"],
+    ['unquoted javascript: href', '<a href=javascript:x()>j</a>'],
+  ])('flags %s as active-content', async (_, html) => {
+    const { findings } = await checkSite(fixture({ 'index.html': page(html) }));
+    expect(findings.filter((f) => f.startsWith('index.html: active-content: '))).toHaveLength(1);
+  });
+
+  it('passes a page without active content', async () => {
+    const dir = fixture({ 'index.html': page('<style>p{}</style><a href="/">h</a> <p title="onclick=x">javascript: is text here</p>') });
+    expect((await checkSite(dir)).findings).toEqual([]);
+  });
+});
+
+// Fixture phrases are assembled at runtime so a source scan for volume phrases does not flag this file.
+const qty = (n, unit, sep = ' ') => [n, unit].join(sep);
 
 describe('check-site volume patterns', () => {
   const cases = [
@@ -73,6 +132,27 @@ describe('check-site volume patterns', () => {
     expect(hit.findings).toHaveLength(1);
     expect(hit.findings[0]).toMatch(new RegExp(`^index\\.html: \\w+: ${id} `));
     expect((await checkSite(fixture({ 'index.html': page(good) }))).findings).toEqual([]);
+  });
+
+  const phrases = [
+    qty(8, 'h/day', ''), qty(10, 'hour days', '-'), qty(12, 'hrs/day'), qty(8, 'hours a day'), qty(3, 'months'),
+    qty(2, 'years'), qty('12k', 'LOC'), qty('40+', 'sessions'), qty('12k', 'commits'),
+    qty(500, 'lines of code'), qty(12, 'commits', '\u200B'), qty(12, 'com&shy;mits'), qty(3, 'weeks', '&nbsp;'),
+  ];
+  it.each(phrases)('flags %s', async (phrase) => {
+    expect((await checkSite(fixture({ 'index.html': page(`<p>${phrase}</p>`) }))).findings.length).toBeGreaterThan(0);
+  });
+
+  it.each(['3 steps', 'Python 3.12', 'v2 commits to main', qty(7, 'day cooldown', '-'), 'two weeks'])('passes %s', async (text) => {
+    expect((await checkSite(fixture({ 'index.html': page(`<p>${text}</p>`) }))).findings).toEqual([]);
+  });
+
+  it('scans alt and title text', async () => {
+    const dir = fixture({ 'index.html': page(`<img alt="${qty(3, 'weeks')}"> <abbr title='${qty(9, 'sessions')}'>x</abbr>`) });
+    expect((await checkSite(dir)).findings).toEqual([
+      `index.html: volume: durations "${qty(3, 'weeks')}"`,
+      `index.html: volume: sessions "${qty(9, 'sessions')}"`,
+    ]);
   });
 
   it('matches across tags once HTML is stripped', () => {
@@ -94,5 +174,13 @@ describe('check-site CLI exit codes', () => {
     expect(run(fixture({ 'index.html': page('<a href="/x/">x</a>') }))).toBe(1);
     expect(run()).toBe(2);
     expect(run('/no/such/dir')).toBe(2);
+  });
+
+  it('2 on a malformed volume-patterns.json', () => {
+    const dir = fixture({ 'volume-patterns.json': '{ "patterns": [' });
+    copyFileSync(SCRIPT, join(dir, 'check-site.mjs'));
+    const res = spawnSync(process.execPath, [join(dir, 'check-site.mjs'), fixture(CLEAN)], { encoding: 'utf8' });
+    expect(res.status).toBe(2);
+    expect(res.stderr).toMatch(/volume-patterns\.json/);
   });
 });
