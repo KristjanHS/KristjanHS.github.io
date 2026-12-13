@@ -28,11 +28,8 @@ export function docLinks(md) {
 export const notePaths = (readme) =>
   docLinks(readme).filter((p) => p.startsWith('docs/') && !/(^|\/)README\.md$/i.test(p) && p !== 'docs/catalog.md');
 
-/** `docs/measurements/context-cost-model.md` → `measurements-context-cost-model`; README → its dir. */
-export function noteSlug(path, repoName) {
-  const bare = path.replace(/^docs\//, '').replace(/\.md$/, '').replace(/(^|\/)README$/i, '');
-  return (bare || repoName).toLowerCase().replaceAll('/', '-');
-}
+/** `docs/measurements/context-cost-model.md` → `measurements-context-cost-model`. */
+export const noteSlug = (path) => path.replace(/^docs\//, '').replace(/\.md$/, '').toLowerCase().replaceAll('/', '-');
 
 /** Site route or GitHub URL for one link/image url in `from` = {repo, path}; null = leave as is. */
 export function rewriteUrl(url, from, routes, kind = 'link') {

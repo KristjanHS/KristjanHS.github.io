@@ -61,10 +61,7 @@ describe('docLinks / noteSlug', () => {
   });
 
   it('derives slugs', () => {
-    expect(noteSlug('docs/measurements/context-cost-model.md', 'r')).toBe('measurements-context-cost-model');
-    expect(noteSlug('docs/ai-debt/README.md', 'r')).toBe('ai-debt');
-    expect(noteSlug('README.md', 'claudeconf')).toBe('claudeconf');
-    expect(noteSlug('ADOPT.md', 'r')).toBe('adopt');
+    expect(noteSlug('docs/measurements/context-cost-model.md')).toBe('measurements-context-cost-model');
   });
 });
 

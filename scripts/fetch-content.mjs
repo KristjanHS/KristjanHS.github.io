@@ -45,7 +45,7 @@ async function main() {
   const out = {};
   const slugs = [];
   for (const { path, text } of notes) {
-    const slug = noteSlug(path, NOTES_REPO.split('/')[1]);
+    const slug = noteSlug(path);
     if (slugs.includes(slug)) throw new Error(`duplicate note slug ${slug} (${path})`);
     slugs.push(slug);
     files[`notes/${slug}.md`] = { repo: NOTES_REPO, path, route: `/notes/${slug}/` };
