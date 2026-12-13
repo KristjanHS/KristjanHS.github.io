@@ -5,7 +5,8 @@
     { "id": "per-day", "kind": "volume", "re": "\\b\\d[\\d,.]*(\\s*(h|hrs?|hours?)\\s*(/|a|per)\\s*day|[-\\s]hours?\\s+days?)\\b" },
     { "id": "sessions", "kind": "volume", "re": "\\b\\d[\\d,.]*[kmb]?\\+?\\s*sessions?\\b" },
     { "id": "lines", "kind": "volume", "re": "\\b\\d[\\d,.]*[kmb]?\\+?\\s*(lines of (code|Python)|s?loc)\\b" },
-    { "id": "email", "kind": "email", "re": "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}" }
+    { "id": "email", "kind": "email", "re": "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}" },
+    { "id": "talks-workshops", "kind": "offer", "re": "\\btalks?\\s*(and|&|/|,)\\s*workshops?\\b|\\bworkshops?\\s+(on|about)\\b" }
   ],
   "allow": []
 }

@@ -12,6 +12,7 @@ const { owner } = manifest();
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title === owner ? owner : `${title} · ${owner}`}</title>
+    <link rel="alternate" type="application/rss+xml" title={`Notes · ${owner}`} href="/rss.xml" />
   </head>
   <body>
     <header class="site">
@@ -24,6 +25,9 @@ const { owner } = manifest();
     <main>
       <slot />
     </main>
+    <footer class="site">
+      <a href={`https://github.com/${owner}`}>GitHub</a>
+    </footer>
   </body>
 </html>
 
@@ -67,6 +71,7 @@ const { owner } = manifest();
   .site nav { display: flex; gap: 1.5rem; }
   .site a { color: var(--fg-dim); text-decoration: none; }
   .site a:hover { color: var(--accent); }
+  footer.site { margin-top: 3rem; border-bottom: 0; border-top: 1px solid var(--rule); }
 
   a { color: var(--accent); }
   h1 { font-size: 1.95rem; line-height: 1.2; margin: 3rem 0 1rem; }

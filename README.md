@@ -5,12 +5,13 @@ Personal GitHub Pages site. Every page is generated; nothing here is written by 
 - `/` renders the profile README from `KristjanHS/KristjanHS`.
 - `/projects/` lists public repositories from the GitHub API (forks and archived repos left out; pinned first).
 - `/notes/` renders the Markdown docs the `KristjanHS/claudeconf` README links to.
+- `/rss.xml` lists the notes as an RSS feed.
 
 A CI workflow rebuilds and deploys on push, on a weekly schedule and on demand.
 
 ```sh
 npm run build          # fetch sources into src/generated/, then astro build into dist/
-npm run check          # dead links, anchors and volume patterns in dist/ (add -- --external for outbound links)
+npm run check          # dead links, anchors, volume patterns and the notes feed in dist/ (add -- --external for outbound links)
 npm test               # unit tests
 ```
 
