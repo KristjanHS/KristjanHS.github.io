@@ -1,23 +1,15 @@
 # KristjanHS.github.io
 
-Personal GitHub Pages site. Every page is generated; nothing here is written by hand.
-
-- `/` renders the profile README from `KristjanHS/KristjanHS`.
-- `/projects/` lists public repositories from the GitHub API (forks and archived repos left out; pinned first).
-- `/notes/` renders the Markdown docs the `KristjanHS/claudeconf` README links to.
-- `/rss.xml` lists the notes as an RSS feed.
-
-A CI workflow rebuilds and deploys on push, on a weekly schedule and on demand.
+Short findings pages at [/notes/](https://kristjanhs.github.io/notes/), generated from the
+[claudeconf](https://github.com/KristjanHS/claudeconf) docs. The home page forwards to my GitHub profile.
 
 ```sh
-npm run build          # fetch sources into src/generated/, then astro build into dist/
-npm run check          # dead links, anchors, volume patterns and the notes feed in dist/ (add -- --external for outbound links)
-npm test               # unit tests
+npm run build    # fetch the notes, then build into dist/
+npm run check    # links, anchors, wording and the RSS feed
+npm test
 ```
 
-Offline build: set `PROFILE_README_PATH`, `CLAUDECONF_PATH` (local checkout) and `REPOS_JSON_PATH`
-(`{"repos": [...REST objects], "pinned": [names]}`) and the fetch step makes no network calls.
-Notes are read with `git show $CLAUDECONF_REF:<file>` (default `origin/main`), so unpushed or uncommitted edits never render.
-`GITHUB_TOKEN` enables pinned-repo ordering via GraphQL.
+A note is any page under `docs/` that the claudeconf README links, except index pages and the catalog.
+To build offline, set `CLAUDECONF_PATH` to a local checkout; it reads `CLAUDECONF_REF` (default `origin/main`).
 
-Code is MIT-licensed (see `LICENSE`); rendered content belongs to its source repositories.
+MIT licensed ([LICENSE](LICENSE)); the notes belong to claudeconf.

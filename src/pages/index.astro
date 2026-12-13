@@ -1,9 +1,0 @@
----
-import Base from '../layouts/Base.astro';
-import { manifest, page, titleOf } from '../lib/generated.mjs';
-
-const profile = page('profile.md');
----
-<Base title={titleOf(profile, manifest().owner)}>
-  <profile.Content />
-</Base>

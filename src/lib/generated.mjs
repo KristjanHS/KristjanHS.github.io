@@ -8,7 +8,6 @@ function need(table, key) {
 }
 
 export const manifest = () => need(json, '../generated/manifest.json');
-export const projects = () => need(json, '../generated/projects.json');
 export const page = (rel) => need(md, `../generated/${rel}`);
 
 /** First h1 of a rendered Markdown module, else its first heading, else `fallback`. */

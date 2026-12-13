@@ -5,5 +5,6 @@ import mdLinks from './src/md-links.mjs';
 
 export default defineConfig({
   site: 'https://kristjanhs.github.io',
+  redirects: { '/': 'https://github.com/KristjanHS' },
   markdown: { processor: satteri({ mdastPlugins: [mdLinks()] }) },
 });

@@ -24,6 +24,10 @@ export function docLinks(md) {
   return out;
 }
 
+/** The README's findings pages: docs/ only, without index pages and the catalog (reference, read on GitHub). */
+export const notePaths = (readme) =>
+  docLinks(readme).filter((p) => p.startsWith('docs/') && !/(^|\/)README\.md$/i.test(p) && p !== 'docs/catalog.md');
+
 /** `docs/measurements/context-cost-model.md` → `measurements-context-cost-model`; README → its dir. */
 export function noteSlug(path, repoName) {
   const bare = path.replace(/^docs\//, '').replace(/\.md$/, '').replace(/(^|\/)README$/i, '');

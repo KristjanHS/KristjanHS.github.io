@@ -1,11 +1,10 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { gitReader, readLocal } from '../scripts/fetch-content.mjs';
-import { docLinks, noteSlug, rewriteUrl, stripEmails } from '../src/lib/notes.mjs';
-import { PROJECT_FIELDS, projectModel } from '../src/lib/projects.mjs';
+import { gitReader } from '../scripts/fetch-content.mjs';
+import { docLinks, notePaths, noteSlug, rewriteUrl, stripEmails } from '../src/lib/notes.mjs';
 
 const REPO = 'O/notes';
 const routes = new Map([
@@ -56,6 +55,11 @@ describe('docLinks / noteSlug', () => {
     expect(docLinks(md)).toEqual(['docs/ok.md']);
   });
 
+  it('keeps only findings pages as notes', () => {
+    const md = '[a](docs/a.md) [c](docs/catalog.md) [A](ADOPT.md) [i](docs/m/README.md) [m](docs/m/b.md) [l](NOTICES.md)';
+    expect(notePaths(md)).toEqual(['docs/a.md', 'docs/m/b.md']);
+  });
+
   it('derives slugs', () => {
     expect(noteSlug('docs/measurements/context-cost-model.md', 'r')).toBe('measurements-context-cost-model');
     expect(noteSlug('docs/ai-debt/README.md', 'r')).toBe('ai-debt');
@@ -79,18 +83,7 @@ describe('stripEmails', () => {
 
 describe('local source reads', () => {
   const base = mkdtempSync(join(tmpdir(), 'fetch-local-'));
-  const root = join(base, 'root');
-  mkdirSync(root);
-  writeFileSync(join(root, 'README.md'), 'real');
-  writeFileSync(join(base, 'outside.md'), 'outside');
-  symlinkSync(join(base, 'outside.md'), join(root, 'link.md'));
   afterAll(() => rmSync(base, { recursive: true, force: true }));
-
-  it('reads a plain file and refuses a symlink or an out-of-root path', async () => {
-    expect(await readLocal(root, 'README.md')).toBe('real');
-    await expect(readLocal(root, 'link.md')).rejects.toThrow(/refused/);
-    await expect(readLocal(root, '../outside.md')).rejects.toThrow(/refused/);
-  });
 
   it('reads notes from the git ref, not the working tree', async () => {
     const repo = join(base, 'git');
@@ -106,32 +99,5 @@ describe('local source reads', () => {
     const read = gitReader(repo, 'HEAD');
     expect(await read('a.md')).toBe('committed');
     await expect(read('new.md')).rejects.toThrow(/new\.md not readable at HEAD/);
-  });
-});
-
-describe('projectModel', () => {
-  const repo = (name, extra = {}) => ({
-    name, description: `${name} d`, topics: ['t'], language: 'Go', homepage: null,
-    html_url: `https://github.com/O/${name}`, stargazers_count: 9, forks_count: 2, size: 100,
-    pushed_at: '2020-01-01T00:00:00Z', created_at: '2020-01-01T00:00:00Z', fork: false, archived: false, ...extra,
-  });
-  const model = projectModel(
-    [repo('zeta'), repo('alpha'), repo('forked', { fork: true }), repo('old', { archived: true }),
-      repo('O'), repo('O.github.io'), repo('pin2'), repo('pin1', { homepage: 'javascript:x' }), repo('secret', { private: true }),
-      repo('alpha2', { html_url: 'javascript:x' })],
-    ['pin1', 'pin2'],
-    'O',
-  );
-
-  it('drops forks, archived, private, profile and site repos; pinned first in pin order', () => {
-    expect(model.map((p) => p.name)).toEqual(['pin1', 'pin2', 'alpha', 'alpha2', 'zeta']);
-    expect(model.map((p) => p.pinned)).toEqual([true, true, false, false, false]);
-  });
-
-  it('exposes only whitelisted fields and safe homepages', () => {
-    for (const p of model) expect(Object.keys(p).sort()).toEqual([...PROJECT_FIELDS].sort());
-    expect(JSON.stringify(model)).not.toMatch(/stargazers|forks_count|size|pushed|created|2020/);
-    expect(model[0].homepage).toBe('');
-    expect(model.find((p) => p.name === 'alpha2').url).toBe('');
   });
 });
