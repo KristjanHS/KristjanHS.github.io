@@ -3,8 +3,10 @@ import { manifest } from '../lib/generated.mjs';
 
 interface Props {
   title: string;
+  description: string;
+  type?: 'website' | 'article';
 }
-const { title } = Astro.props;
+const { title, description, type = 'website' } = Astro.props;
 const { owner } = manifest();
 ---
 <html lang="en">
@@ -12,6 +14,11 @@ const { owner } = manifest();
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{`${title} · ${owner}`}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site).href} />
+    <meta property="og:type" content={type} />
     <link rel="alternate" type="application/rss+xml" title={`Notes · ${owner}`} href="/rss.xml" />
   </head>
   <body>
