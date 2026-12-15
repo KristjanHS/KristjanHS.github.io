@@ -15,3 +15,9 @@ export function titleOf(mod, fallback) {
   const headings = mod.getHeadings();
   return (headings.find((h) => h.depth === 1) ?? headings[0])?.text ?? fallback;
 }
+
+/** GitHub URL of the source file a generated page was built from, e.g. `notes/<slug>.md`. */
+export function sourceUrl(rel) {
+  const { repo, path } = manifest().files[rel];
+  return `https://github.com/${repo}/blob/main/${path}`;
+}

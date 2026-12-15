@@ -1,14 +1,16 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { manifest, page, titleOf } from '../../lib/generated.mjs';
+import { INTRO } from '../../lib/site.mjs';
 
 const notes = manifest().notes.map((slug) => {
   const note = page(`notes/${slug}.md`);
   return { slug, title: titleOf(note, slug), summary: note.frontmatter.summary };
 });
 ---
-<Base title="Notes" description="Short findings on delivering software with coding agents.">
+<Base title="Notes" description={INTRO}>
   <h1>Notes</h1>
+  <p>{INTRO}</p>
   <ul>
     {notes.map((n) => <li><a href={`/notes/${n.slug}/`}>{n.title}</a><br />{n.summary}</li>)}
   </ul>
